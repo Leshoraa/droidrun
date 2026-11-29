@@ -1,0 +1,7 @@
+[package]
+name = "droidrun"
+version = "0.1.0"
+edition = "2021"
+description = "Lightweight Micro-AOSP native Android app runner for Linux/Wayland"
+
+[dependencies]

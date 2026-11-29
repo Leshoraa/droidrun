@@ -1,0 +1,1 @@
+/home/fioren/Projects/droidrun/target/debug/droidrun: /home/fioren/Projects/droidrun/src/apk.rs /home/fioren/Projects/droidrun/src/doctor.rs /home/fioren/Projects/droidrun/src/main.rs /home/fioren/Projects/droidrun/src/runtime.rs

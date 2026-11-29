@@ -1,0 +1,77 @@
+droidrun
+========
+
+Lightweight Micro-AOSP native Android app runner for Linux/Wayland.
+Runs Android APKs from the terminal as native desktop windows using
+a stripped AOSP userspace inside an LXC container, without a full
+virtual machine or per-launch OS boot.
+
+Overview
+--------
+
+Instead of emulating a full Android device with QEMU/KVM, droidrun
+shares the host Linux kernel (rust_binder / binderfs, namespaces,
+Wayland, and Mesa DRI) and keeps a pre-warmed Micro-AOSP userspace
+running in the background:
+
+  * Host kernel & IPC:
+    Uses Linux binderfs (/dev/binderfs/{binder,vndbinder,hwbinder})
+    allocated via BINDER_CTL_ADD ioctl on /dev/binderfs/binder-control.
+
+  * CPU & ABI handling:
+    Java/Kotlin DEX bytecode executes natively on x86_64 ART. APKs
+    without x86_64 native libraries (ARM-only .so) are detected by
+    the built-in APK inspector for native bridge translation.
+
+  * Graphics & audio passthrough:
+    Binds /dev/dri/renderD128, /dev/dma_heap/system, Wayland socket
+    (/run/xdg/wayland-0), and PulseAudio (/run/xdg/pulse/native) into
+    the container so apps render directly on the host compositor.
+
+Requirements
+------------
+
+  * Linux kernel with binder / binderfs (rust_binder or binder_linux)
+  * Wayland compositor (WAYLAND_DISPLAY and XDG_RUNTIME_DIR)
+  * Mesa DRI render node (/dev/dri/renderD128)
+  * LXC tools (lxc-start, lxc-stop, lxc-attach, lxc-info)
+  * Rust toolchain (cargo) to build droidrun
+  * Optional: aapt2 (Android SDK build-tools) for package name lookup
+
+Usage
+-----
+
+Build the binary and check host readiness:
+
+  cargo build
+  ./target/debug/droidrun doctor
+
+Inspect an APK for DEX files, native ABIs, and ARM translation needs:
+
+  ./target/debug/droidrun inspect /path/to/app.apk
+
+Initialize ~/.local/share/droidrun and generate lxc.conf:
+
+  ./target/debug/droidrun init
+
+Strip an existing Waydroid/AOSP image into Micro-AOSP rootfs:
+
+  ./target/debug/droidrun prepare-rootfs /var/lib/waydroid/images
+
+Start the pre-warmed Micro-AOSP daemon and launch an APK:
+
+  sudo ./target/debug/droidrun daemon start
+  sudo ./target/debug/droidrun daemon status
+  sudo ./target/debug/droidrun run /path/to/app.apk
+  sudo ./target/debug/droidrun daemon stop
+
+Files
+-----
+
+  * README                   Plain-text documentation
+  * Cargo.toml               Rust package manifest (zero external crates)
+  * src/main.rs              CLI entrypoint and subcommand dispatch
+  * src/doctor.rs            Host kernel, Binder, Wayland, and GPU checks
+  * src/apk.rs               Pure-Rust ZIP central directory APK inspector
+  * src/runtime.rs           LXC config, binderfs ioctl, daemon, and launch
+  * scripts/strip-aosp.sh    Strips system.img + vendor.img to Micro-AOSP
